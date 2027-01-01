@@ -4,6 +4,8 @@ All notable changes to `/moviola` are documented here.
 
 ## [Unreleased]
 
+## [0.3.3] — 2027-01-01
+
 ### Fixed
 
 - Frame extraction works on ffmpeg 9, which removed the `-vsync` option and made every `efficient`, `balanced` and `token-burner` run stop with `Unrecognized option 'vsync'`. moviola now passes `-fps_mode` and falls back to `-vsync` on an ffmpeg older than 5.1, which knows only the old name.
