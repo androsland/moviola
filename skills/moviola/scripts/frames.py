@@ -50,6 +50,9 @@ MAX_READ_DIMENSION = 1998
 DEDUP_THUMB = 16
 DEDUP_THRESHOLD = 2.0
 SHOWINFO_TS_RE = re.compile(r"pts_time:([0-9.]+)")
+# Anchored to a line start because `-loglevel info` also prints the video's own
+# metadata, indented, and that text must not be able to trigger the retry.
+FPS_MODE_REJECTED_RE = re.compile(r"^Unrecognized option 'fps_mode'", re.MULTILINE)
 
 class FrameScheme:
     """The one place a frame filename's shape is written down.
@@ -452,7 +455,7 @@ def _run_vfr(cmd: list[str]) -> subprocess.CompletedProcess[str]:
     report versions like `N-12345-g...` that do not order.
     """
     result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0 and "Unrecognized option 'fps_mode'" in result.stderr:
+    if result.returncode != 0 and FPS_MODE_REJECTED_RE.search(result.stderr):
         legacy = ["-vsync" if arg == "-fps_mode" else arg for arg in cmd]
         result = subprocess.run(legacy, capture_output=True, text=True)
     return result
