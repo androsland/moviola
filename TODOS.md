@@ -391,7 +391,7 @@ Deferred work and known issues. Anything not done lives here, not in a PR body.
   (quiet-failures review, 2026-08-27) `pair_with_timestamps`'s docstring justifies
   ignoring a surplus because `-frames:v` caps the files written while showinfo keeps
   reporting. True for the public API, where `extract_scene_candidates(max_frames=100)`
-  emits `-frames:v` at `frames.py:465`. Not true on the product path:
+  emits `-frames:v`. Not true on the product path:
   `extract_scene_or_uniform` calls it with `max_frames=None`, so no cap is emitted and a
   surplus there means the muxer refused frames showinfo had already reported. That is the
   same class of evidence as a shortfall and it is discarded without a word. Same fix as
@@ -533,6 +533,16 @@ Deferred work and known issues. Anything not done lives here, not in a PR body.
   call; do not resolve it inside a bug-fix branch. NON-GOAL: nothing is currently WRONG —
   both existing behaviours are individually defensible, and this is a consistency debt,
   not a defect.
+
+- **`efficient` decodes every frame of a VP9 video instead of only its keyframes.**
+  (ffmpeg 9 fix, 2027-01-01) `extract_keyframes` relies on `-skip_frame nokey`, and on a
+  56.8 s VP9 Instagram reel with 12 keyframe packets (ffprobe) it returned 1705
+  candidates, the whole video, on both ffmpeg 4.4.2 and 9.0.1. The report still calls
+  them keyframes, and the run pays for a full decode plus one JPEG per frame before
+  sampling down to the cap. Measured on that one file; other VP9 sources and other
+  codecs are unchecked. Passing only keyframe packets to the decoder is the candidate
+  that avoids the full decode; a `select='eq(pict_type,I)'` filter runs after decoding,
+  so it would fix the false candidates and the JPEG cost only.
 
 ## Bounded failures
 
@@ -1858,7 +1868,7 @@ millisecond. All three were probed rather than assumed before the docstring clai
 The guard lives in `untrusted.py` beside `finite_float` because AGENTS.md says a new parse
 of somebody else's output belongs in the leaf, and it returns `None` rather than raising
 because the leaf answers the shape question while the caller owns the policy — the same
-split `_seconds_until` took in the commit before it. `frames.py:317` reads that `None` as
+split `_seconds_until` took in the commit before it. `frames.py:320` reads that `None` as
 FATAL, matching the returncode guard four lines above: a probe answering in a format that
 is not its own is evidence about what is on PATH, not evidence about the video, and
 degrading to `{}` would put a duration of zero in the report as a fact about a video
@@ -1990,7 +2000,7 @@ context beside the report with nothing marking where their text ended and moviol
 resumed. `untrusted.stderr_block` renders it instead: `BLOCK_PREFIX` (`"| "`) on every
 line of the capture, bounded to `MAX_BLOCK_LINES` (40) and `MAX_BLOCK_WIDTH` (200), with
 an empty capture reported as the fact it is rather than as nothing. Applied at
-`frames.py:296`/`:430`/`:502`/`:867` and `whisper.py:378`/`:424`/`:492`. Pinned by
+`frames.py:299`/`:433`/`:520`/`:885` and `whisper.py:378`/`:424`/`:492`. Pinned by
 `tests/test_stderr_blocks_are_fenced.py`.
 
 `stderr_line` was the wrong instrument and that is why this waited: it makes a value ONE
