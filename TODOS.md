@@ -534,6 +534,15 @@ Deferred work and known issues. Anything not done lives here, not in a PR body.
   both existing behaviours are individually defensible, and this is a consistency debt,
   not a defect.
 
+- **`efficient` decodes every frame of a VP9 video instead of only its keyframes.**
+  (ffmpeg 9 fix, 2027-01-01) `extract_keyframes` relies on `-skip_frame nokey`, and on a
+  56.8 s VP9 Instagram reel with 12 keyframe packets (ffprobe) it returned 1705
+  candidates, the whole video, on both ffmpeg 4.4.2 and 9.0.1. The report still calls
+  them keyframes, and the run pays for a full decode plus one JPEG per frame before
+  sampling down to the cap. Measured on that one file; other VP9 sources and other
+  codecs are unchecked. A `select='eq(pict_type,I)'` filter, or passing only keyframe
+  packets to the decoder, are the candidates to try.
+
 ## Bounded failures
 
 - **`stderr_line` imposes no length bound of its own, and every caller is responsible for
@@ -1990,7 +1999,7 @@ context beside the report with nothing marking where their text ended and moviol
 resumed. `untrusted.stderr_block` renders it instead: `BLOCK_PREFIX` (`"| "`) on every
 line of the capture, bounded to `MAX_BLOCK_LINES` (40) and `MAX_BLOCK_WIDTH` (200), with
 an empty capture reported as the fact it is rather than as nothing. Applied at
-`frames.py:296`/`:430`/`:502`/`:867` and `whisper.py:378`/`:424`/`:492`. Pinned by
+`frames.py:296`/`:430`/`:517`/`:882` and `whisper.py:378`/`:424`/`:492`. Pinned by
 `tests/test_stderr_blocks_are_fenced.py`.
 
 `stderr_line` was the wrong instrument and that is why this waited: it makes a value ONE

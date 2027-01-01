@@ -46,7 +46,7 @@ NON-GOALS, so a green run here is not read as "stderr is trusted now":
     tool for them and its docstring says so: collapsing a forty-line diagnostic
     into one line destroys the only reason it is printed. They take a fenced
     BLOCK instead (`untrusted.stderr_block`), applied at
-    `frames.py:296`/`:430`/`:502`/`:867` and `whisper.py:378`/`:424`/`:492`, and
+    `frames.py:296`/`:430`/`:517`/`:882` and `whisper.py:378`/`:424`/`:492`, and
     `tests/test_stderr_blocks_are_fenced.py` is what pins that shape. Nothing in
     THIS file would notice if every one of those fences were removed tomorrow —
     the two files divide the surface by the shape of the fence, not by the
@@ -62,7 +62,7 @@ NON-GOALS, so a green run here is not read as "stderr is trusted now":
     fence is pinned by `tests/test_metadata_is_untrusted.py` instead. A ninth
     site reading some third attribute would be invisible to all three.
 
-    Two of the seven run ffmpeg at `-loglevel info` (`frames.py:478` and `:848`),
+    Two of the seven run ffmpeg at `-loglevel info` (`frames.py:493` and `:863`),
     where the metadata block is printed on every run, and the other five run at
     `-loglevel error`, where the author's text appears only if ffmpeg quotes it
     back inside an error. An earlier draft of this bullet called the first pair

@@ -6,6 +6,7 @@ All notable changes to `/moviola` are documented here.
 
 ### Fixed
 
+- Frame extraction works on ffmpeg 9, which removed the `-vsync` option and made every `efficient`, `balanced` and `token-burner` run stop with `Unrecognized option 'vsync'`. moviola now passes `-fps_mode` and falls back to `-vsync` on an ffmpeg older than 5.1, which knows only the old name.
 - The shared SessionStart hook now locates its setup check through Codex's `PLUGIN_ROOT` or Claude Code's `CLAUDE_PLUGIN_ROOT`, quotes paths containing spaces, and fails open when neither root leads to the bundled script. Once found, the setup check is launched with its exit status intact. Codex continues to use the supported default `hooks/hooks.json` discovery path because Moviola's event definition is identical on both clients.
 
 ## [0.3.2] — 2026-08-28

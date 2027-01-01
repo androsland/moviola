@@ -443,6 +443,21 @@ def extract(
     ]
 
 
+def _run_vfr(cmd: list[str]) -> subprocess.CompletedProcess[str]:
+    """Run an ffmpeg command that passes `-fps_mode`, on any ffmpeg version.
+
+    No single spelling works everywhere: `-fps_mode` is unknown before ffmpeg 5.1
+    and its predecessor `-vsync` is unknown to ffmpeg 9. The retry keys on
+    ffmpeg's own rejection rather than on a version number because git builds
+    report versions like `N-12345-g...` that do not order.
+    """
+    result = subprocess.run(cmd, capture_output=True, text=True)
+    if result.returncode != 0 and "Unrecognized option 'fps_mode'" in result.stderr:
+        legacy = ["-vsync" if arg == "-fps_mode" else arg for arg in cmd]
+        result = subprocess.run(legacy, capture_output=True, text=True)
+    return result
+
+
 def extract_scene_candidates(
     video_path: str,
     out_dir: Path,
@@ -487,7 +502,7 @@ def extract_scene_candidates(
     cmd += [
         "-i", str(Path(video_path).resolve()),
         "-vf", vf,
-        "-vsync", "vfr",
+        "-fps_mode", "vfr",
     ]
     if max_frames is not None:
         cmd += ["-frames:v", str(max_frames)]
@@ -495,7 +510,7 @@ def extract_scene_candidates(
         "-q:v", "4",
         output_pattern,
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = _run_vfr(cmd)
     if result.returncode != 0:
         raise SystemExit(
             "ffmpeg scene extraction failed:\n"
@@ -856,11 +871,11 @@ def extract_keyframes(
         "-skip_frame", "nokey",
         "-i", str(Path(video_path).resolve()),
         "-vf", f"{_scale_filter(resolution)},showinfo",
-        "-vsync", "vfr",
+        "-fps_mode", "vfr",
         "-q:v", "4",
         output_pattern,
     ]
-    result = subprocess.run(cmd, capture_output=True, text=True)
+    result = _run_vfr(cmd)
     if result.returncode != 0:
         raise SystemExit(
             "ffmpeg keyframe extraction failed:\n"
